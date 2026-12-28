@@ -29,6 +29,7 @@ teams:
       weeks: [13, 14, 15, 16, 17, 18]
       note: "Moore + Kincaid get a bigger role (their EPA tracks BUF scoring, r=0.61; Kincaid +0.44 EPA/target but share fell 18% -> 9%)"
     - points: +1.0
+      qb: "Josh Allen"
       note: "Allen turns it around (TD/INT 11/5 wk1-8 -> 3/6 wk9-12); stats only half-credit his early form"
 
   CHI:
@@ -40,6 +41,7 @@ teams:
       note: "Luther Burden is a top-10 WR: 0 drops and 6.8 YAC/catch back you up, but EPA/target ranks 49th of 62 so stats haven't caught up"
   CIN:
     - points: -0.5
+      qb: "Joe Burrow"
       note: "Burrow slightly overrated - his WRs inflate him (ranks 2nd in EPA/dropback; Higgins +0.70 EPA/target)"
   CLE:
     - points: +0.75
@@ -50,26 +52,38 @@ teams:
       note: "CLE D weaker on the road"
     - points: +0.5
       weeks: [13, 14, 15, 16, 17, 18]
+      qb: "Shedeur Sanders"
+      qb_change: true
       note: "Watson out for season; Sanders starts and is a decent QB. Data: swap is neutral (Watson -0.013 vs Sanders -0.012 EPA/dropback, both below lg +0.035; Sanders cpoe -6.3 on 40 dropbacks), so a modest bump"
   HOU:
     - points: -0.5
+      qb: "C.J. Stroud"
       note: "Stroud regression coming (data agrees a bit: 4 INTs on 8 INT-worthy throws vs ~70% lg conversion; pressured EPA -0.77 vs lg -0.67). Still ranks 7th"
     - points: +0.5
       note: "Believe in HOU D (underlying numbers back it: 15th overall but 8th excluding turnovers, 7th in pressure)"
   JAX:
     - points: -0.75
+      qb: "Trevor Lawrence"
       note: "You don't believe in Lawrence (data strongly disagrees: 3rd in EPA/dropback, +0.14 even vs above-avg pass Ds where lg QBs average -0.04)"
   LV:
     - points: -1.5
+      qb: "Fernando Mendoza"
+      qb_change: true
       note: "Mendoza era (wk10+, also without Bowers): LV pass EPA -0.06/db vs +0.11 with Cousins wk1-9, which the stats still average in (raw gap ~-6 pts; data alone says ~-3 after shrinking). Tempered because you rate Mendoza highly: +0.20 EPA when kept clean is above avg, but 28% pressure / 16% sack rate (same OL gave Cousins only 17%) means some of it is on him"
   MIA:
     - points: -3.0
+      qb: "Kyle McCord"
+      qb_change: true
       note: "McCord is terrible (data agrees: -0.32 EPA/dropback since taking over wk10, vs -0.09 for Willis wk1-9 that the stats still average in; raw gap ~-9 pts, shrunk for 3-game sample)"
   MIN:
     - points: +0.5
+      qb: "Kirk Cousins"
+      qb_change: true
       note: "Cousins (traded from LV, starting wk10+) is a slight upgrade on the Murray/Wentz games in MIN's stats (-0.04 vs about -0.07 EPA/dropback)"
   SEA:
     - points: -1.5
+      qb: "Sam Darnold"
+      qb_change: true
       note: "Darnold is the starter: SEA pass EPA +0.075/db is inflated by Drew Lock's 4 starts (+0.30) vs Darnold's -0.06 (raw gap ~-4.5 pts; shrunk)"
     - points: +0.75
       note: "Price out for season, Charbonnet RB1 -> run game slightly below avg (Charbonnet -0.06 EPA/run is about lg avg; Price -0.20; SEA rush ranks 28th at -0.14, so your 'slightly below avg' is an upgrade)"
@@ -78,9 +92,13 @@ teams:
   ATL:
     - points: -1.0
       weeks: [14, 15, 16, 17]
+      qb: "Andy Dalton"
+      qb_change: true
       note: "Penix out ~a month, Dalton starts and you don't rate him (his first start: -0.19 EPA/dropback vs Penix -0.10). ATL's season passing (-0.14) already includes awful Rush/Strand games, so the drop vs the stats is modest"
     - points: +0.75
       weeks: [18]
+      qb: "Michael Penix Jr."
+      qb_change: true
       note: "Penix back: better than ATL's season passing average (-0.10 vs -0.14). Remove if he stays out"
     - points: -0.5
       weeks: [14, 15, 16, 17, 18]
@@ -88,6 +106,8 @@ teams:
   NE:
     - points: -1.5
       weeks: [14, 15, 16, 17]
+      qb: "Tommy DeVito"
+      qb_change: true
       note: "DeVito regression coming: good last 2 starts (+0.21, +0.06 EPA/dropback) but -0.42 in the first and -0.07 overall vs Maye's +0.09, which the stats mostly reflect (297 of 389 dropbacks). Maye back wk18 -> 0"
     - points: +0.5
       weeks: [14, 15, 16, 17, 18]
@@ -95,14 +115,20 @@ teams:
   "NO":
     - points: -1.5
       weeks: [14, 15, 16, 17, 18]
+      qb: "Spencer Rattler"
+      qb_change: true
       note: "Shough out for season, Rattler starts (first start: -15 CPOE, 4 sacks). Shough was below avg (-0.02 EPA/dropback), so the hit is real but not huge"
   NYG:
     - points: +0.5
       weeks: [14, 15, 16, 17, 18]
+      qb: "J.J. McCarthy"
+      qb_change: true
       note: "McCarthy (starter since wk7, +0.07 EPA/dropback) is better than the Winston games (-0.08) the stats still average in"
   PIT:
     - points: +1.0
       weeks: [14, 15, 16, 17, 18]
+      qb: "Mason Rudolph"
+      qb_change: true
       note: "Rudolph over Rodgers is a net positive: Rodgers -0.06 EPA/dropback on 390 dropbacks dominates PIT's stats; Rudolph +0.16 on only 49 (serviceable, not special). PIT D was also excellent in his 2 starts (opp-adj -0.18 EPA/play), likely partly coincidence"
     - points: +0.25
       weeks: [14, 15, 16, 17, 18]
@@ -121,12 +147,14 @@ teams:
   TEN:
     - points: +1.25
       weeks: [14, 15, 16, 17, 18]
+      qb: "Cam Ward"
       note: "Cam Ward getting better every week (data agrees: opponent-adjusted -0.24 EPA/dropback wk1-6 vs about league average since wk7, +0.40 in wk13). The stats still average in his rough start (raw gap ~3 pts; shrunk). Terrible D (31st) already in the stats"
   DAL:
     - points: +0.3
       note: "Aubrey turns it around: 21/27 FG (3/7 from 55+), about 3 points below an average kicker over 10 games"
   DEN:
     - points: +0.5
+      qb: "Bo Nix"
       note: "Pressure: kept neutral by choice (data says pressure hurts him more than most). Bo Nix is clutch (data agrees: +0.18 EPA/dropback in 4th qtr trailing by 0-8 vs league +0.04). Mobility and deep ball NOT supported (below-avg scramble rate; deep EPA +0.12 vs league +0.38)"
 
 # Specific players: injuries, returns, breakout players, slumps.
@@ -242,6 +270,7 @@ matchups:
   - team: CAR
     opp_stat: def_pressure_rate
     points_per_sd: -0.45
+    qb: "Bryce Young"
     note: "Bryce Young struggles vs pressure (your view, raised slightly; 2026 data disagrees - he is slightly better than avg when pressured)"
   - team: BUF
     opp_stat: off_epa
@@ -268,15 +297,18 @@ matchups:
   - team: JAX
     opp_stat: def_pass_epa
     points_per_sd: 0.3
+    qb: "Trevor Lawrence"
     note: "Lawrence good vs bad Ds, average vs good (data: his gap is about the same as the league's)"
   - team: MIN
     opp_stat: def_pass_epa
     if_below: -0.52
     points: -0.5
+    qb: "Kirk Cousins"
     note: "Cousins plays well vs ~70% of Ds, not the top 30% (data disagrees: +0.07 EPA/dropback vs top-30% pass Ds where lg QBs average -0.07; tempered)"
   - team: SEA
     opp_stat: def_pressure_rate
     points_per_sd: -0.4
+    qb: "Sam Darnold"
     note: "Darnold good when clean, bad when pressured (data agrees: 6th-biggest clean-vs-pressured drop-off of 32 QBs; pressured -0.90 EPA vs lg -0.67)"
   - team: SF
     opp_stat: off_pass_epa
@@ -308,6 +340,7 @@ matchups:
   - team: DET
     opp_stat: def_pressure_rate
     points_per_sd: -0.25
+    qb: "Jared Goff"
     note: "Goff elite with time (+0.30 EPA/dropback when clean vs lg +0.17); slight downgrade vs pressure-heavy Ds (pressured -0.41 is still better than lg -0.67)"
   - team: DET
     opp_stat: def_deep_epa

@@ -45,6 +45,11 @@ FTN_URL = ("https://github.com/nflverse/nflverse-data/releases/download/ftn_char
            f"ftn_charting_{SEASON}.parquet")   # hand-charted play details, used by analysis/
 PBP_URL = ("https://github.com/nflverse/nflverse-data/releases/download/pbp/"
            f"play_by_play_{SEASON}.parquet")
+NFLVERSE = "https://github.com/nflverse/nflverse-data/releases/download/"
+INJURY_URL = NFLVERSE + f"injuries/injuries_{SEASON}.csv"              # official NFL injury reports
+WEEKLY_ROSTER_URL = NFLVERSE + f"weekly_rosters/roster_weekly_{SEASON}.csv"   # who is on IR each week
+SNAPS_URL = NFLVERSE + f"snap_counts/snap_counts_{SEASON}.parquet"     # share of snaps each player plays
+DEPTH_URL = NFLVERSE + f"depth_charts/depth_charts_{SEASON}.csv"       # daily depth charts (big; QBs kept)
 
 MARGIN_ALPHA = 6.0    # shrinkage, in "games" of regression to the mean
 EPA_ALPHA = 4.0
@@ -58,11 +63,25 @@ LOGIT_C = 1.0
 def fetch_data(refresh=False):
     os.makedirs(DATA, exist_ok=True)
     for url, name in [(GAMES_URL, "games.csv"), (PBP_URL, f"pbp_{SEASON}.parquet"),
-                      (ROSTER_URL, f"roster_{SEASON}.csv"), (FTN_URL, f"ftn_{SEASON}.parquet")]:
+                      (ROSTER_URL, f"roster_{SEASON}.csv"), (FTN_URL, f"ftn_{SEASON}.parquet"),
+                      (INJURY_URL, f"injuries_{SEASON}.csv"),
+                      (WEEKLY_ROSTER_URL, f"roster_weekly_{SEASON}.csv"),
+                      (SNAPS_URL, f"snap_counts_{SEASON}.parquet")]:
         path = os.path.join(DATA, name)
         if refresh or not os.path.exists(path):
             print(f"downloading {name} ...", file=sys.stderr)
             urllib.request.urlretrieve(url, path)
+    # The depth chart file is ~90 MB (a snapshot every day); keep only the QB rows.
+    path = os.path.join(DATA, f"qb_depth_{SEASON}.parquet")
+    if refresh or not os.path.exists(path):
+        print("downloading depth charts (large) ...", file=sys.stderr)
+        tmp = path + ".csv.tmp"
+        urllib.request.urlretrieve(DEPTH_URL, tmp)
+        d = pd.read_csv(tmp, usecols=["dt", "team", "player_name", "gsis_id", "pos_abb", "pos_rank"])
+        d = d[d.pos_abb == "QB"].copy()
+        d["dt"] = pd.to_datetime(d.dt, utc=True)
+        d.drop(columns="pos_abb").to_parquet(path)
+        os.remove(tmp)
 
 
 def load_games():
@@ -336,6 +355,167 @@ def team_profiles(before_week):
     return prof
 
 
+# ----------------------------------------------------------------------- injuries
+# The ratings describe each team as it played on average this season. Injuries
+# change who plays this week, so each team gets points for the difference
+# between this week's expected lineup and its season-average lineup.
+QB_SHRINK = 200          # dropbacks of evidence before trusting a QB's own EPA/dropback
+QB_PRIOR = None          # EPA/dropback assumed for a QB with no track record (None = from data)
+QB_SCALE = 0.5           # backtest wk3-16: real margins moved ~half the computed QB points
+OTHER_SCALE = 1.0        # backtest: small help at 1.0
+OTHER_TEAM_CAP = 3.0     # most points non-QB injuries can cost one team in one game
+STATUS_WEIGHT = {"Out": 1.0, "Doubtful": 0.9, "Questionable": 0.3, "IR": 1.0}
+# Points a full-time starter is worth vs his backup (a rough, deliberately small
+# default; star players are better handled as an opinion in opinions.yaml).
+POSITION_POINTS = {"WR": 0.6, "TE": 0.35, "RB": 0.25, "FB": 0.05, "T": 0.5, "G": 0.3,
+                   "C": 0.35, "OL": 0.35, "DE": 0.5, "OLB": 0.45, "EDGE": 0.5, "DT": 0.35,
+                   "NT": 0.3, "DL": 0.35, "LB": 0.3, "ILB": 0.3, "MLB": 0.3, "CB": 0.5,
+                   "S": 0.35, "FS": 0.35, "SS": 0.35, "DB": 0.4}
+DEFENSE = {"DE", "OLB", "EDGE", "DT", "NT", "DL", "LB", "ILB", "MLB", "CB", "S", "FS", "SS", "DB"}
+
+_INJ_CACHE = {}
+
+
+def _injury_data():
+    """Load (once) everything the injury adjustment needs."""
+    if not _INJ_CACHE:
+        p = pd.read_parquet(os.path.join(DATA, f"pbp_{SEASON}.parquet"),
+                            columns=["week", "posteam", "epa", "pass", "season_type",
+                                     "passer_player_id", "rusher_player_id"])
+        db = p[(p.season_type == "REG") & (p["pass"] == 1) & p.epa.notna()].copy()
+        db["qb"] = db.passer_player_id.fillna(db.rusher_player_id)   # scrambles have no passer
+        inj = pd.read_csv(os.path.join(DATA, f"injuries_{SEASON}.csv"))
+        inj = inj[inj.season_type == "REG"]
+        wr = pd.read_csv(os.path.join(DATA, f"roster_weekly_{SEASON}.csv"), low_memory=False,
+                         usecols=["week", "team", "gsis_id", "pfr_id", "full_name", "position", "status"])
+        snaps = pd.read_parquet(os.path.join(DATA, f"snap_counts_{SEASON}.parquet"))
+        snaps = snaps[snaps.game_type == "REG"]
+        depth = pd.read_parquet(os.path.join(DATA, f"qb_depth_{SEASON}.parquet"))
+        _INJ_CACHE.update(db=db[["week", "posteam", "qb", "epa"]], inj=inj, wr=wr,
+                          snaps=snaps, depth=depth)
+    return _INJ_CACHE
+
+
+def _unavailable(week):
+    """Players who will miss (or may miss) this week, with a weight for how likely.
+
+    Uses this week's official injury report, plus anyone on IR in the weekly roster.
+    Before the report comes out (Wednesday), last week's report stands in, marked
+    provisional."""
+    d = _injury_data()
+    inj, wr = d["inj"], d["wr"]
+    report_week, provisional = week, False
+    if not (inj.week == week).any():
+        report_week, provisional = week - 1, True
+    rep = inj[(inj.week == report_week) & inj.report_status.isin(STATUS_WEIGHT)]
+    out = pd.DataFrame({"gsis_id": rep.gsis_id, "team": rep.team, "name": rep.full_name,
+                        "position": rep.position, "status": rep.report_status})
+    roster_week = wr.week[wr.week <= week].max()
+    ir = wr[(wr.week == roster_week) & (wr.status == "RES")]
+    ir = pd.DataFrame({"gsis_id": ir.gsis_id, "team": ir.team, "name": ir.full_name,
+                       "position": ir.position, "status": "IR"})
+    out = pd.concat([out, ir[~ir.gsis_id.isin(out.gsis_id)]], ignore_index=True)
+    out["weight"] = out.status.map(STATUS_WEIGHT)
+    return out, provisional
+
+
+def _covered_by_opinion(op, team, name):
+    """Is this player already handled by one of your opinions (by full name)?"""
+    if not op or not name:
+        return False
+    texts = [f"{p.get('name', '')} {p.get('note', '')}" for p in op.get("players", [])
+             if p.get("team") == team]
+    entries = op.get("teams", {}).get(team, [])
+    texts += [str(e.get("note", "")) for e in (entries if isinstance(entries, list) else [entries])
+              if isinstance(e, dict)]
+    return any(name in t for t in texts)
+
+
+def _opinion_qbs(op, team, week):
+    """QBs named (with qb:) by your opinions for this team that are active this week."""
+    entries = op.get("teams", {}).get(team, []) if op else []
+    return {e["qb"] for e in (entries if isinstance(entries, list) else [entries])
+            if isinstance(e, dict) and e.get("qb_change") and ("weeks" not in e or week in e["weeks"])}
+
+
+def injury_points(week, games, op=None):
+    """Per team: points (negative = weaker than its season average) for this week's
+    expected lineup, split into "qb" and "other", plus readable notes and the
+    expected starting QB. Uses only information available before that week."""
+    d = _injury_data()
+    db = d["db"][d["db"].week < week]
+    out, provisional = _unavailable(week)
+    out_ids = set(out.gsis_id[out.status.isin(["Out", "Doubtful", "IR"])])
+    tag = " (provisional: last week's report)" if provisional else ""
+
+    # --- quarterbacks: expected starter vs the QB mix in this season's stats
+    small = db.groupby("qb").epa.agg(["mean", "size"])
+    prior = (QB_PRIOR if QB_PRIOR is not None       # backup-level QB play
+             else db[db.qb.isin(small.index[small["size"] < 150])].epa.mean())
+    per_game = len(db) / max(1, db.groupby(["week", "posteam"]).ngroups)  # dropbacks per game
+    shrunk = lambda n, e: (n * e + QB_SHRINK * prior) / (n + QB_SHRINK)
+    day = {}
+    for g in games[games.week == week].itertuples():
+        day[g.home_team] = day[g.away_team] = pd.Timestamp(g.gameday, tz="UTC")
+
+    res = {}
+    for team, gameday in day.items():
+        notes, qb_pts, starter = [], 0.0, None
+        snap = d["depth"][(d["depth"].team == team) & (d["depth"].dt < gameday)]
+        chart = snap[snap.dt == snap.dt.max()].sort_values("pos_rank")
+        healthy = chart[~chart.gsis_id.isin(out_ids)]
+        team_db = db[db.posteam == team]
+        if len(healthy) and len(team_db):
+            exp_id, starter = healthy.gsis_id.iloc[0], healthy.player_name.iloc[0]
+            q = team_db.groupby("qb").epa.agg(["mean", "size"])
+            mix = sum(r["size"] * shrunk(r["size"], r["mean"]) for _, r in q.iterrows()) / q["size"].sum()
+            n, e = (q.loc[exp_id, "size"], q.loc[exp_id, "mean"]) if exp_id in q.index else (0, prior)
+            qb_pts = (shrunk(n, e) - mix) * per_game
+            # Only a change of starter counts. Backtest: adjusting a team's regular
+            # starter for backup games mixed into its stats made predictions worse.
+            if exp_id == q["size"].idxmax():
+                qb_pts = 0.0
+            elif starter in _opinion_qbs(op, team, week):
+                notes.append(f"QB {starter}: covered by your opinion")
+                qb_pts = 0.0
+            elif abs(qb_pts) >= 0.25:
+                notes.append(f"QB {starter} expected to start ({n} dropbacks this season, "
+                             f"{(e if n else prior):+.2f} EPA/db) vs season QB mix: {qb_pts:+.1f}")
+
+        # --- everyone else: snap share this season x position value x chance he sits
+        s = d["snaps"][(d["snaps"].team == team) & (d["snaps"].week < week)]
+        pfr = d["wr"].drop_duplicates("gsis_id").set_index("gsis_id").pfr_id
+        other = 0.0
+        for r in out[(out.team == team) & (out.position != "QB")].itertuples():
+            grp = r.position if r.position in POSITION_POINTS else None
+            if grp is None:
+                continue
+            side = "defense" if grp in DEFENSE else "offense"
+            team_snaps = s.groupby("game_id")[f"{side}_snaps"].max().sum()
+            mine = s[s.pfr_player_id == pfr.get(r.gsis_id)][f"{side}_snaps"].sum()
+            share = mine / team_snaps if team_snaps else 0.0
+            pts = -POSITION_POINTS[grp] * share * r.weight
+            if abs(pts) < 0.05:
+                continue
+            if _covered_by_opinion(op, team, r.name):
+                notes.append(f"{r.name} ({r.status}): covered by your opinion")
+                continue
+            other += pts
+            notes.append(f"{r.name} {r.position} {r.status}, {share:.0%} of snaps: {pts:+.2f}")
+        if other < -OTHER_TEAM_CAP:
+            notes.append(f"other injuries capped at -{OTHER_TEAM_CAP:g}")
+            other = -OTHER_TEAM_CAP
+        res[team] = dict(qb=qb_pts, other=other, starter=starter,
+                         notes=[n + tag for n in notes])
+    return res
+
+
+def injury_game_points(res, home, away):
+    """Injury points in the HOME team's favor, with the calibrated scales applied."""
+    pts = lambda t: QB_SCALE * res[t]["qb"] + OTHER_SCALE * res[t]["other"] if t in res else 0.0
+    return pts(home) - pts(away)
+
+
 # ----------------------------------------------------------------------- opinions
 NFL_MARGIN_SD = 13.5   # spread of actual NFL margins around the expected margin
 _ND = NormalDist(0, NFL_MARGIN_SD)
@@ -363,9 +543,10 @@ NFL_TEAMS = {"ARI", "ATL", "BAL", "BUF", "CAR", "CHI", "CIN", "CLE", "DAL", "DEN
              "GB", "HOU", "IND", "JAX", "KC", "LA", "LAC", "LV", "MIA", "MIN", "NE", "NO",
              "NYG", "NYJ", "PHI", "PIT", "SEA", "SF", "TB", "TEN", "WAS"}   # nflverse codes
 ALLOWED_KEYS = {
-    "team":    {"points", "weeks", "venue", "note"},
+    "team":    {"points", "weeks", "venue", "note", "qb", "qb_change"},
     "player":  {"name", "team", "points", "weeks", "note"},
-    "matchup": {"team", "opp_stat", "points", "points_per_sd", "if_above", "if_below", "weeks", "note"},
+    "matchup": {"team", "opp_stat", "points", "points_per_sd", "if_above", "if_below", "weeks", "note",
+                "qb"},
     "game":    {"game", "favor", "points", "week", "note"},
 }
 
@@ -492,8 +673,11 @@ def check_opinions(op):
     return problems
 
 
-def opinion_points(op, week, home, away, prof=None):
-    """Points of opinion adjustment in the HOME team's favor, plus reasons."""
+def opinion_points(op, week, home, away, prof=None, starters=None):
+    """Points of opinion adjustment in the HOME team's favor, plus reasons.
+
+    starters (team -> expected starting QB) switches off opinions tagged with
+    qb: "Name" when that QB is not expected to start."""
     w = float(op.get("opinion_weight", 0))
     if w == 0:
         return 0.0, []
@@ -506,12 +690,22 @@ def opinion_points(op, week, home, away, prof=None):
             total += sign * w * pts
             why.append(f"{team} {w * pts:+g} ({label})")
 
+    def qb_off(team, e):
+        """True if the opinion assumes a QB who is not expected to start."""
+        if "qb" not in e or not starters or starters.get(team) in (None, e["qb"]):
+            return False
+        if team in (home, away) and ("weeks" not in e or week in e["weeks"]):
+            why.append(f"{team} opinion off ({e['qb']} not expected to start; {starters[team]} is)")
+        return True
+
     for team, v in op["teams"].items():
         entries = v if isinstance(v, list) else [v]
         for e in entries:
             if not isinstance(e, dict):
                 e = {"points": e}
             if "weeks" in e and week not in e["weeks"]:
+                continue
+            if qb_off(team, e):
                 continue
             venue = e.get("venue")   # optional: only at home / only on the road
             if venue == "home" and team != home or venue == "away" and team != away:
@@ -525,7 +719,7 @@ def opinion_points(op, week, home, away, prof=None):
         if prof is None or ("weeks" in m and week not in m["weeks"]):
             continue
         team = m["team"]
-        if team not in (home, away):
+        if team not in (home, away) or qb_off(team, m):
             continue
         opp = away if team == home else home
         stat = m["opp_stat"]
@@ -580,30 +774,42 @@ def predict_week(games, epa, teams, week, op):
     train = feat[(feat.week < week) & feat.result.notna()]
     clf = fit_win_model(train)
     prof = team_profiles(week)
-    rows, notes = [], []
+    inj = injury_points(week, games, op)
+    starters = {t: v["starter"] for t, v in inj.items()}
+    rows, notes, inj_lines = [], [], []
     for _, g in games[games.week == week].iterrows():
         pm, pe = matchup_features(r, g.home_team, g.away_team, g.neutral)
         p_model = clf.predict_proba([[pm, pe]])[0, 1]
-        adj, why = opinion_points(op, week, g.home_team, g.away_team, prof)
+        inj_adj = injury_game_points(inj, g.home_team, g.away_team)
+        op_adj, why = opinion_points(op, week, g.home_team, g.away_team, prof, starters)
+        adj = inj_adj + op_adj
         p_final, eq = blend(p_model, adj)
         fav, p = (g.home_team, p_final) if p_final >= 0.5 else (g.away_team, 1 - p_final)
         mfav = g.home_team if p_model >= 0.5 else g.away_team
         game = f"{g.away_team} @ {g.home_team}" + (" (N)" if g.neutral else "")
         rows.append(dict(game=game, date=g.gameday,
                          model_line=spread_str(g, eq),
-                         your_adj=f"{g.home_team} {adj:+.1f}" if adj else "",
+                         injuries=f"{g.home_team} {inj_adj:+.1f}" if abs(inj_adj) >= 0.05 else "",
+                         your_adj=f"{g.home_team} {op_adj:+.1f}" if op_adj else "",
                          final_line=spread_str(g, eq + adj) + (" *" if fav != mfav else ""),
                          market=market_str(g)))
+        inj_notes = [f"{t}: {n}" for t in (g.away_team, g.home_team) for n in inj.get(t, {}).get("notes", [])]
         if why:
             notes.append(f"  {game}: " + "; ".join(why))
+        if inj_notes:
+            inj_lines.append(f"  {game}:\n" + "\n".join("      " + n for n in inj_notes))
     print(f"\nWeek {week} predictions (stats from weeks 1-{week - 1} of {SEASON}"
           + (f", your opinions at weight {op['opinion_weight']:g})" if op.get("opinion_weight") else ")"))
     print(pd.DataFrame(rows).to_string(index=False))
-    print("  model_line = stats only;  final_line = after your opinions;  * = your opinions flipped the pick")
+    print("  model_line = stats only;  injuries = this week's lineup vs season average (home team's view);")
+    print("  final_line = model + injuries + your opinions;  * = injuries/opinions flipped the pick")
     print("  market = betting-line favorite, shown for comparison only (not a model input)")
     if notes:
         print("\nOpinion adjustments applied:")
         print("\n".join(notes))
+    if inj_lines:
+        print("\nInjury adjustments (before scaling):")
+        print("\n".join(inj_lines))
     return r
 
 
