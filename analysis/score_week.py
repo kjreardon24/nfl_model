@@ -18,13 +18,14 @@ op = m.load_opinions(os.path.join(m.HERE, "opinions.yaml"))
 prof = m.team_profiles(week)
 inj = m.injury_points(week, games, op)
 starters = {t: v["starter"] for t, v in inj.items()}
+elim = m.eliminated_teams(games, week) | set(op.get("eliminated") or [])
 
 rows = []
 for _, g in games[games.week == week].iterrows():
     pm, pe = m.matchup_features(r, g.home_team, g.away_team, g.neutral)
     p0 = clf.predict_proba([[pm, pe]])[0, 1]
     adj, _ = m.opinion_points(op, week, g.home_team, g.away_team, prof, starters)
-    ia = m.injury_game_points(inj, g.home_team, g.away_team)
+    ia = m.injury_game_points(inj, g.home_team, g.away_team) + m.playoff_points(elim, week, g.home_team, g.away_team)
     _, eq = m.blend(p0, 0.0)
     rows.append(dict(g=g, stats=eq, inj=eq + ia, opin=eq + ia + adj))   # expected HOME margins
 
@@ -68,6 +69,6 @@ n = len(tally["err_s"])
 pct = lambda v: f"{np.mean(v):.0%} ({sum(v)}-{len(v) - sum(v)})" if v else "n/a"
 print(f"\n{n} completed games            winners      avg miss (pts)   vs Vegas line (ATS)")
 print(f"  stats only          {pct(tally['win_s']):>13}      {np.mean(tally['err_s']):5.1f}         {pct(tally['ats_s'])}")
-print(f"  stats + injuries    {pct(tally['win_i']):>13}      {np.mean(tally['err_i']):5.1f}         {pct(tally['ats_i'])}")
+print(f"  + injuries/playoffs {pct(tally['win_i']):>13}      {np.mean(tally['err_i']):5.1f}         {pct(tally['ats_i'])}")
 print(f"  + your opinions     {pct(tally['win_o']):>13}      {np.mean(tally['err_o']):5.1f}         {pct(tally['ats_o'])}")
 print(f"  Vegas line          {pct(tally['win_v']):>13}      {np.mean(tally['err_v']):5.1f}")

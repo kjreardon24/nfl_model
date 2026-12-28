@@ -37,6 +37,15 @@ lineup with the lineup behind its season stats:
 - Opinions tagged `qb: "Name"` switch off when that QB isn't expected to start;
   `qb_change: true` means the opinion already covers the QB change.
 
+## Playoff elimination
+
+When exactly one team is mathematically eliminated (it can't make the playoffs
+even by winning out), it gets 1.5 points against it, through week 17. Games where
+both or neither team is eliminated are unchanged. History (2021-2026, weeks
+10-17): eliminated teams did 2.7 points worse than a stats-only model expected;
+in week 18 the effect reversed, so it is off then. The check doesn't break ties,
+so add teams knocked out by a tiebreaker under `eliminated:` in `opinions.yaml`.
+
 Backtest (weeks 3-16): QB-change points pointed the right way but helped the win
 probabilities very little; the other-player points helped slightly.
 

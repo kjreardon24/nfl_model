@@ -516,6 +516,56 @@ def injury_game_points(res, home, away):
     return pts(home) - pts(away)
 
 
+# ---------------------------------------------------------------------- playoffs
+# 2021-2026, weeks 10-17: a mathematically eliminated team facing a team still
+# alive did 2.7 pts worse than a stats-only model expected (85 games; overall
+# -1.2 +/- 2.3 incl. week 18). In week 18 it reversed (+1.9, 42 games), most
+# likely because many "alive" teams have clinched and rest starters.
+ELIMINATED_POINTS = 1.5      # points against an eliminated team vs a team still alive
+ELIMINATED_LAST_WEEK = 17    # no adjustment after this week (see week 18 above)
+DIVISIONS = {"AFC East": ["BUF", "MIA", "NE", "NYJ"], "AFC North": ["BAL", "CIN", "CLE", "PIT"],
+             "AFC South": ["HOU", "IND", "JAX", "TEN"], "AFC West": ["DEN", "KC", "LAC", "LV"],
+             "NFC East": ["DAL", "NYG", "PHI", "WAS"], "NFC North": ["CHI", "DET", "GB", "MIN"],
+             "NFC South": ["ATL", "CAR", "NO", "TB"], "NFC West": ["ARI", "LA", "SEA", "SF"]}
+DIVISION_OF = {t: d for d, ts in DIVISIONS.items() for t in ts}
+
+
+def eliminated_teams(games, week):
+    """Teams that cannot make the playoffs even by winning every remaining game,
+    using results before `week`. Conservative: ties in the standings are not
+    broken, so a team out only on a tiebreaker is not caught (add it under
+    eliminated: in opinions.yaml)."""
+    played = games[(games.week < week) & games.result.notna()]
+    rest = games[~games.index.isin(played.index)]
+    wins = {t: 0.0 for t in DIVISION_OF}
+    for r in played.itertuples():
+        hw = 1.0 if r.result > 0 else 0.5 if r.result == 0 else 0.0   # a tie is half a win
+        wins[r.home_team] += hw
+        wins[r.away_team] += 1 - hw
+    left = pd.concat([rest.home_team, rest.away_team]).value_counts()
+    out = set()
+    for t, div in DIVISION_OF.items():
+        best = wins[t] + left.get(t, 0)            # most wins t can still reach
+        ahead = [u for u, d in DIVISION_OF.items() if d[:3] == div[:3] and u != t and wins[u] > best]
+        if len(ahead) >= 7:                          # 7 playoff spots, all certain to finish ahead
+            out.add(t)
+            continue
+        if any(DIVISION_OF[u] == div for u in ahead):   # can't win the division...
+            per_div = pd.Series([DIVISION_OF[u] for u in ahead]).value_counts()
+            # ...and 3+ wild-card spots are certain to go to teams ahead (in a division
+            # with k teams ahead, at least k - 1 of them are not its winner)
+            if (per_div - 1).clip(lower=0).sum() >= 3:
+                out.add(t)
+    return out
+
+
+def playoff_points(elim, week, home, away):
+    """Points in the HOME team's favor when exactly one team is eliminated."""
+    if week > ELIMINATED_LAST_WEEK or (home in elim) == (away in elim):
+        return 0.0
+    return ELIMINATED_POINTS if away in elim else -ELIMINATED_POINTS
+
+
 # ----------------------------------------------------------------------- opinions
 NFL_MARGIN_SD = 13.5   # spread of actual NFL margins around the expected margin
 _ND = NormalDist(0, NFL_MARGIN_SD)
@@ -597,7 +647,9 @@ def check_opinions(op):
             check_team(False, "games (favor)")
             e["favor"] = "NO"
 
-    for key in set(op) - {"opinion_weight", "teams", "players", "games", "matchups"}:
+    for t in op.get("eliminated") or []:
+        check_team(t, "eliminated")
+    for key in set(op) - {"opinion_weight", "teams", "players", "games", "matchups", "eliminated"}:
         problems.append(f'top level: unknown section "{key}"; it is ignored')
     if not is_num(op["opinion_weight"]):
         problems.append(f'opinion_weight must be a number; using 1.0')
@@ -776,13 +828,15 @@ def predict_week(games, epa, teams, week, op):
     prof = team_profiles(week)
     inj = injury_points(week, games, op)
     starters = {t: v["starter"] for t, v in inj.items()}
+    elim = eliminated_teams(games, week) | set(op.get("eliminated") or [])
     rows, notes, inj_lines = [], [], []
     for _, g in games[games.week == week].iterrows():
         pm, pe = matchup_features(r, g.home_team, g.away_team, g.neutral)
         p_model = clf.predict_proba([[pm, pe]])[0, 1]
         inj_adj = injury_game_points(inj, g.home_team, g.away_team)
         op_adj, why = opinion_points(op, week, g.home_team, g.away_team, prof, starters)
-        adj = inj_adj + op_adj
+        po_adj = playoff_points(elim, week, g.home_team, g.away_team)
+        adj = inj_adj + op_adj + po_adj
         p_final, eq = blend(p_model, adj)
         fav, p = (g.home_team, p_final) if p_final >= 0.5 else (g.away_team, 1 - p_final)
         mfav = g.home_team if p_model >= 0.5 else g.away_team
@@ -790,6 +844,7 @@ def predict_week(games, epa, teams, week, op):
         rows.append(dict(game=game, date=g.gameday,
                          model_line=spread_str(g, eq),
                          injuries=f"{g.home_team} {inj_adj:+.1f}" if abs(inj_adj) >= 0.05 else "",
+                         playoffs=f"{g.home_team} {po_adj:+.1f}" if po_adj else "",
                          your_adj=f"{g.home_team} {op_adj:+.1f}" if op_adj else "",
                          final_line=spread_str(g, eq + adj) + (" *" if fav != mfav else ""),
                          market=market_str(g)))
@@ -802,7 +857,10 @@ def predict_week(games, epa, teams, week, op):
           + (f", your opinions at weight {op['opinion_weight']:g})" if op.get("opinion_weight") else ")"))
     print(pd.DataFrame(rows).to_string(index=False))
     print("  model_line = stats only;  injuries = this week's lineup vs season average (home team's view);")
-    print("  final_line = model + injuries + your opinions;  * = injuries/opinions flipped the pick")
+    print(f"  playoffs = {ELIMINATED_POINTS:g} pts against an eliminated team facing a team still alive"
+          + (f" (off after week {ELIMINATED_LAST_WEEK})" if week > ELIMINATED_LAST_WEEK else ""))
+    print("  final_line = model + injuries + playoffs + your opinions;  * = adjustments flipped the pick")
+    print(f"  eliminated: {', '.join(sorted(elim)) or 'none yet'}")
     print("  market = betting-line favorite, shown for comparison only (not a model input)")
     if notes:
         print("\nOpinion adjustments applied:")
