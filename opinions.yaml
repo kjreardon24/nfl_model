@@ -8,6 +8,11 @@
 # Scales ALL your opinions at once: 0 = ignore them, 1 = full strength, 0.5 = half.
 opinion_weight: 1.5
 
+# Teams out on tiebreakers, which the automatic check can't catch (it only flags
+# teams that can't get in even by winning out). From the NFL's eliminated list
+# after week 16; the other 11 eliminated teams are detected automatically.
+eliminated: [HOU, LV, NYJ]
+
 # How good you think a team is overall, compared with its 2026 stats.
 # A team can have one number, or a list of entries with optional weeks.
 teams:
