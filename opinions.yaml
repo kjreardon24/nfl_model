@@ -1,0 +1,338 @@
+# Your opinions. Every adjustment is in POINTS on a neutral field:
+# +3 means "this team is 3 points better than the stats say."
+# Rough guide: 1-2 = slight lean, 3 = a field goal, 7 = a touchdown, 10+ = huge.
+#
+# Tell Claude your opinions in plain English and they'll be written here,
+# or edit this file yourself. Delete or comment out a line (#) to remove it.
+
+# Scales ALL your opinions at once: 0 = ignore them, 1 = full strength, 0.5 = half.
+opinion_weight: 1.5
+
+# How good you think a team is overall, compared with its 2026 stats.
+# A team can have one number, or a list of entries with optional weeks.
+teams:
+  KC:
+    - points: -1.5
+      weeks: [13, 14]
+      note: "record padded vs losing teams (7-0 vs .500-or-worse, 1-3 vs winners); thin WR corps"
+    - points: +1.0
+      weeks: [15, 16, 17, 18]
+      note: "experienced contender, strong down the stretch"
+  LA:
+    - points: -1.0
+      note: "record padded vs losing teams (5-1 vs .500-or-worse, 2-3 vs winners)"
+  ARI:
+    - points: -3.0
+      note: "Slovis starting (12 dropbacks, too few to judge); QB disaster - 4 starters since Brissett trade; post-trade pass EPA -0.27/db vs -0.05 season (shrunk ~50% for small sample)"
+  BUF:
+    - points: +0.75
+      weeks: [13, 14, 15, 16, 17, 18]
+      note: "Moore + Kincaid get a bigger role (their EPA tracks BUF scoring, r=0.61; Kincaid +0.44 EPA/target but share fell 18% -> 9%)"
+    - points: +1.0
+      note: "Allen turns it around (TD/INT 11/5 wk1-8 -> 3/6 wk9-12); stats only half-credit his early form"
+
+  CHI:
+    - points: +0.75
+      note: "Simmons effect: CHI D opp-adjusted EPA improved -0.068/play since trade (wk8+), only 4 of 11 games in the stats; shrunk since his pace (5 sacks in 4 games) will cool"
+    - points: -0.75
+      note: "CHI defense slightly overrated (ranks 10th)"
+    - points: +0.5
+      note: "Luther Burden is a top-10 WR: 0 drops and 6.8 YAC/catch back you up, but EPA/target ranks 49th of 62 so stats haven't caught up"
+  CIN:
+    - points: -0.5
+      note: "Burrow slightly overrated - his WRs inflate him (ranks 2nd in EPA/dropback; Higgins +0.70 EPA/target)"
+  CLE:
+    - points: +0.75
+      venue: home
+      note: "CLE D great at home (data agrees: opp-adjusted -0.056 EPA/play at home vs +0.007 away, 5 home games; shrunk)"
+    - points: -0.5
+      venue: away
+      note: "CLE D weaker on the road"
+    - points: +0.5
+      weeks: [13, 14, 15, 16, 17, 18]
+      note: "Watson out for season; Sanders starts and is a decent QB. Data: swap is neutral (Watson -0.013 vs Sanders -0.012 EPA/dropback, both below lg +0.035; Sanders cpoe -6.3 on 40 dropbacks), so a modest bump"
+  HOU:
+    - points: -0.5
+      note: "Stroud regression coming (data agrees a bit: 4 INTs on 8 INT-worthy throws vs ~70% lg conversion; pressured EPA -0.77 vs lg -0.67). Still ranks 7th"
+    - points: +0.5
+      note: "Believe in HOU D (underlying numbers back it: 15th overall but 8th excluding turnovers, 7th in pressure)"
+  JAX:
+    - points: -0.75
+      note: "You don't believe in Lawrence (data strongly disagrees: 3rd in EPA/dropback, +0.14 even vs above-avg pass Ds where lg QBs average -0.04)"
+  LV:
+    - points: -1.5
+      note: "Mendoza era (wk10+, also without Bowers): LV pass EPA -0.06/db vs +0.11 with Cousins wk1-9, which the stats still average in (raw gap ~-6 pts; data alone says ~-3 after shrinking). Tempered because you rate Mendoza highly: +0.20 EPA when kept clean is above avg, but 28% pressure / 16% sack rate (same OL gave Cousins only 17%) means some of it is on him"
+  MIA:
+    - points: -3.0
+      note: "McCord is terrible (data agrees: -0.32 EPA/dropback since taking over wk10, vs -0.09 for Willis wk1-9 that the stats still average in; raw gap ~-9 pts, shrunk for 3-game sample)"
+  MIN:
+    - points: +0.5
+      note: "Cousins (traded from LV, starting wk10+) is a slight upgrade on the Murray/Wentz games in MIN's stats (-0.04 vs about -0.07 EPA/dropback)"
+  SEA:
+    - points: -1.5
+      note: "Darnold is the starter: SEA pass EPA +0.075/db is inflated by Drew Lock's 4 starts (+0.30) vs Darnold's -0.06 (raw gap ~-4.5 pts; shrunk)"
+    - points: +0.75
+      note: "Price out for season, Charbonnet RB1 -> run game slightly below avg (Charbonnet -0.06 EPA/run is about lg avg; Price -0.20; SEA rush ranks 28th at -0.14, so your 'slightly below avg' is an upgrade)"
+    - points: +0.25
+      note: "More takeaways coming (SEA D is 2nd excluding turnovers but 20th in takeaways/game; by INT-worthy and fumble-recovery luck they are about where expected, so only a small bump)"
+  ATL:
+    - points: -1.0
+      weeks: [14, 15, 16, 17]
+      note: "Penix out ~a month, Dalton starts and you don't rate him (his first start: -0.19 EPA/dropback vs Penix -0.10). ATL's season passing (-0.14) already includes awful Rush/Strand games, so the drop vs the stats is modest"
+    - points: +0.75
+      weeks: [18]
+      note: "Penix back: better than ATL's season passing average (-0.10 vs -0.14). Remove if he stays out"
+    - points: -0.5
+      weeks: [14, 15, 16, 17, 18]
+      note: "Compete level at 3-9 (your view; this season has no data yet to test it)"
+  NE:
+    - points: -1.5
+      weeks: [14, 15, 16, 17]
+      note: "DeVito regression coming: good last 2 starts (+0.21, +0.06 EPA/dropback) but -0.42 in the first and -0.07 overall vs Maye's +0.09, which the stats mostly reflect (297 of 389 dropbacks). Maye back wk18 -> 0"
+    - points: +0.5
+      weeks: [14, 15, 16, 17, 18]
+      note: "Secondary slightly better rest of year (pass D ranks 22nd so far)"
+  "NO":
+    - points: -1.5
+      weeks: [14, 15, 16, 17, 18]
+      note: "Shough out for season, Rattler starts (first start: -15 CPOE, 4 sacks). Shough was below avg (-0.02 EPA/dropback), so the hit is real but not huge"
+  NYG:
+    - points: +0.5
+      weeks: [14, 15, 16, 17, 18]
+      note: "McCarthy (starter since wk7, +0.07 EPA/dropback) is better than the Winston games (-0.08) the stats still average in"
+  PIT:
+    - points: +1.0
+      weeks: [14, 15, 16, 17, 18]
+      note: "Rudolph over Rodgers is a net positive: Rodgers -0.06 EPA/dropback on 390 dropbacks dominates PIT's stats; Rudolph +0.16 on only 49 (serviceable, not special). PIT D was also excellent in his 2 starts (opp-adj -0.18 EPA/play), likely partly coincidence"
+    - points: +0.25
+      weeks: [14, 15, 16, 17, 18]
+      note: "PIT D underrated (already 7th, 3rd vs the run). PIT is 5-0 when winning the turnover battle (lg 78%) and has not lost the turnover battle all season"
+  PHI:
+    - points: +0.25
+      weeks: [14, 15, 16, 17, 18]
+      note: "Saquon healthy now (wk13: +0.48 EPA/run, 7.7 YPC; several earlier games were limited). Milton has been about PHI's season passing average (-0.09 EPA/dropback), so no QB adjustment"
+  SF:
+    - points: -0.5
+      weeks: [14, 15, 16, 17, 18]
+      note: "Mustapha (broke arm wk13) out; unproven Sigle takes over at safety"
+    - points: -0.5
+      weeks: [14, 15, 16, 17, 18]
+      note: "Run efficiency may cool: CMC (+0.09 EPA/run) has been steady and not big-play driven, but Black (-0.06) is fading and team rush EPA only half-carries over from early to late season league-wide (r=0.44)"
+  TEN:
+    - points: +1.25
+      weeks: [14, 15, 16, 17, 18]
+      note: "Cam Ward getting better every week (data agrees: opponent-adjusted -0.24 EPA/dropback wk1-6 vs about league average since wk7, +0.40 in wk13). The stats still average in his rough start (raw gap ~3 pts; shrunk). Terrible D (31st) already in the stats"
+  DAL:
+    - points: +0.3
+      note: "Aubrey turns it around: 21/27 FG (3/7 from 55+), about 3 points below an average kicker over 10 games"
+  DEN:
+    - points: +0.5
+      note: "Pressure: kept neutral by choice (data says pressure hurts him more than most). Bo Nix is clutch (data agrees: +0.18 EPA/dropback in 4th qtr trailing by 0-8 vs league +0.04). Mobility and deep ball NOT supported (below-avg scramble rate; deep EPA +0.12 vs league +0.38)"
+
+# Specific players: injuries, returns, breakout players, slumps.
+# points = how much this changes the team's strength (negative hurts).
+# weeks is optional; leave it out to apply to every future week.
+# Corum vs Kyren Williams: you rate Corum slightly better; RB swaps are worth
+# ~0 points, so no adjustment.
+players:
+  - name: Puka Nacua (out for season)
+    team: LA
+    points: -1.5
+    weeks: [13, 14, 15, 16, 17, 18]
+    note: "WR1 out for season; reduced from -2.5 because he already missed 4 of 11 games (stats partly reflect it)"
+  - name: Davante Adams (out, returning soon)
+    team: LA
+    points: -0.5
+    weeks: [13, 14]
+    note: "Confirmed out wk14. Out since week 7, so stats mostly reflect his absence already; extend weeks if he stays out"
+  - name: Tee Higgins (day-to-day)
+    team: CIN
+    points: -0.75
+    weeks: [13, 14]
+    note: "Missed wk13; may play wk14 - so half the -1.5 he'd be worth if out. Out in wk12: Chase fell to 5 targets/-0.12 EPA per target, 4 of 5 uncatchable. Extend weeks if he stays out"
+  - name: Aidan Hutchinson (out for season)
+    team: DET
+    points: -2.0
+    weeks: [13, 14, 15, 16, 17, 18]
+    note: "Without him (wk11-12) DET pressure fell to 11% and the D allowed +0.145 opp-adjusted EPA/play vs -0.057 with him; in the stats 9 of 11 games"
+  - name: Kerby Joseph (back)
+    team: DET
+    points: +0.5
+    weeks: [13, 14, 15, 16, 17, 18]
+    note: "Safety back since wk11 (only 2 games in the stats). Brian Branch has been back since wk7, already mostly in the stats"
+  - name: Pat Bryant (bigger role)
+    team: DEN
+    points: +0.75
+    weeks: [13, 14, 15, 16, 17, 18]
+    note: "Best DEN WR (+0.65 EPA/target) but only 9% of targets; shifting looks from Sutton (-0.24, worst of 90 WRs) and Waddle (0.00) to him adds points"
+  - name: Micah Parsons (back from injury)
+    team: GB
+    points: +1.0
+    weeks: [13, 14, 15, 16, 17, 18]
+    note: "Returned wk12 - only 1 of 11 games in the stats. Elite pass rusher (5.6% sack+hit rate in 2025)"
+  - name: Josh Jacobs (returning)
+    team: GB
+    points: +0.25
+    weeks: [13, 14, 15, 16, 17, 18]
+    note: "Improves the run game a little (GB rush ranks 32nd; Jacobs -0.13 EPA/run in his 3 games, no better than the others)"
+  - name: Azeez Al-Shaair (out for season)
+    team: HOU
+    points: -0.25
+    weeks: [13, 14, 15, 16, 17, 18]
+    note: "Last played wk9; HOU D has actually been slightly better in the 3 games since (opp-adj -0.015 vs -0.004), so a small hit"
+  - name: Nico Collins (slightly bigger role)
+    team: HOU
+    points: +0.25
+    weeks: [13, 14, 15, 16, 17, 18]
+    note: "1-2 more targets/game for HOU's best player (+0.49 EPA/target vs +0.22 for other HOU targets; shrunk for sample size)"
+  - name: Anthony Richardson (starting QB)
+    team: IND
+    points: 0
+    weeks: [14, 15, 16, 17, 18]
+    note: "Replaces Daniel Jones. Even swap per data: Jones -0.195 EPA/dropback (one of the worst); Richardson -0.147 on only 30 dropbacks but 10% INT-worthy rate and -0.46 EPA on designed runs. Kept as a placeholder to adjust once you see more"
+  - name: Brock Bowers (out)
+    team: LV
+    points: 0
+    note: "Week to week; out since wk10 (10th of 90 in EPA/target). His absence is already folded into the LV Mendoza-era number, so 0 while out; when he returns, change to about +1.0 for the weeks he plays"
+  - name: Abdul Carter (status TBD)
+    team: NYG
+    points: 0
+    note: "Placeholder. Missed wk13 (NYG pass D allowed +0.50 EPA/dropback that game, but pressure was unchanged; NYG ranks 30th in pressure even with him). Set to a negative number for weeks he is ruled out"
+  - name: Jalen Hurts (out for season)
+    team: PHI
+    points: 0
+    weeks: [14, 15, 16, 17, 18]
+    note: "Milton starts the rest of the year. Milton (-0.09 EPA/dropback) = PHI's season passing average (Hurts -0.04, McKee -0.15), so no change vs the stats"
+  - name: Jayden Daniels (returning wk14)
+    team: WAS
+    points: 0
+    weeks: [14, 15, 16, 17, 18]
+    note: "Back from injury. WAS stats are mostly his games (301 of 415 dropbacks, -0.03 EPA/dropback), so his return matches the stats. If Mariota (+0.09) starts instead, set about +0.5 for that week"
+  # - name: Example QB
+  #   team: KC
+  #   points: -6
+  #   weeks: [13, 14]
+  #   note: out with an ankle injury, backup is much worse
+
+# Matchup rules: the adjustment depends on the OPPONENT's season stats.
+# points = points_per_sd x (opponent's stat in standard deviations from NFL average).
+# opp_stat options: def_stuff_rate, def_pressure_rate, def_epa, def_pass_epa,
+#   def_rush_epa, def_te_epa, def_yac, def_deep_epa, off_epa, off_pass_epa, off_rush_epa,
+#   off_pressure_allowed  (see PROFILE_STATS in nfl_model.py)
+# Cutoff rules use `points` with `if_below` / `if_above` (in SDs) instead of points_per_sd.
+# Top 20% of teams is about 0.84 SD from average, top 40% about 0.25 SD.
+matchups:
+  - team: BAL
+    opp_stat: def_stuff_rate
+    points_per_sd: -0.6
+    note: "Henry great if untouched at the line, poor vs penetrating fronts (data: -0.036 EPA/run per SD, ~2x league avg)"
+  - team: BUF
+    opp_stat: def_te_epa
+    points_per_sd: 0.5
+    note: "Kincaid vs defenses weak on TEs (league: +0.13 TE EPA/target per SD; trimmed since overall pass D is already in the stats)"
+  - team: BUF
+    opp_stat: def_yac
+    points_per_sd: 0.3
+    note: "DJ Moore vs defenses that allow YAC (data support is weak: +0.01 WR EPA/target per SD)"
+  - team: CAR
+    opp_stat: def_rush_epa
+    if_below: -0.84
+    points: -1.0
+    note: "Hubbard runs on 80% of defenses, but not the top-20% run Ds (he has not faced a top-11 run D yet)"
+  - team: CAR
+    opp_stat: def_pressure_rate
+    points_per_sd: -0.45
+    note: "Bryce Young struggles vs pressure (your view, raised slightly; 2026 data disagrees - he is slightly better than avg when pressured)"
+  - team: BUF
+    opp_stat: off_epa
+    points_per_sd: -0.5
+    note: "BUF D can still be shredded by good offenses (allowed 30+ to HOU, DET, LA, LV)"
+  - team: GB
+    opp_stat: def_pass_epa
+    if_below: -1.04
+    points: -1.25
+    note: "GB passing dominant vs 85% of league, not the top-15% pass Ds (data agrees: -0.12 EPA/dropback vs LA & MIN, +0.18 vs the rest)"
+  - team: GB
+    opp_stat: def_pass_epa
+    if_above: -1.04
+    points: +0.25
+    note: "GB passing vs the other 85% of pass Ds"
+  - team: GB
+    opp_stat: off_pressure_allowed
+    points_per_sd: 0.5
+    note: "Parsons is O-line dependent (2025 data agrees: 8.3% sack+hit rate vs weak OLs, 2.4% vs strong; team only 2x). Gives up when trailing: 0 sacks/hits on 43 dropbacks down 1-8 in 2025 (can't be applied pre-game)"
+  - team: IND
+    opp_stat: def_rush_epa
+    points_per_sd: 0.4
+    note: "IND only scores when Taylor runs well (data agrees: 24.6 pts when his EPA/run > 0 vs 16.9 otherwise, r=0.65); he struggles vs strong run Ds (JAX: -0.70 EPA/run)"
+  - team: JAX
+    opp_stat: def_pass_epa
+    points_per_sd: 0.3
+    note: "Lawrence good vs bad Ds, average vs good (data: his gap is about the same as the league's)"
+  - team: MIN
+    opp_stat: def_pass_epa
+    if_below: -0.52
+    points: -0.5
+    note: "Cousins plays well vs ~70% of Ds, not the top 30% (data disagrees: +0.07 EPA/dropback vs top-30% pass Ds where lg QBs average -0.07; tempered)"
+  - team: SEA
+    opp_stat: def_pressure_rate
+    points_per_sd: -0.4
+    note: "Darnold good when clean, bad when pressured (data agrees: 6th-biggest clean-vs-pressured drop-off of 32 QBs; pressured -0.90 EPA vs lg -0.67)"
+  - team: SF
+    opp_stat: off_pass_epa
+    points_per_sd: -0.3
+    weeks: [14, 15, 16, 17, 18]
+    note: "SF D vulnerable to strong passing attacks (data can't confirm yet: SF faced only 1 strong pass offense, DAL, and held it to about its average)"
+  - team: DAL
+    opp_stat: def_pressure_rate
+    points_per_sd: -0.3
+    note: "Dak avoids hits when pressured (data: avoids sacks well - 26% sacked when pressured vs 41% lg - but his EPA drops more than avg vs high-pressure Ds)"
+  - team: DEN
+    opp_stat: def_rush_epa
+    if_below: -0.25
+    points: -0.75
+    note: "Coleman struggles vs top-40% run Ds (data agrees: -0.055 EPA/run vs them, +0.090 vs the rest)"
+  - team: DEN
+    opp_stat: def_rush_epa
+    if_above: -0.25
+    points: +0.5
+    note: "Coleman plays well vs the other 60% of run Ds"
+  - team: DEN
+    opp_stat: off_pressure_allowed
+    points_per_sd: 0.4
+    note: "Bonitto/Cooper get home vs leaky O-lines (data: DEN pressure tracks opponent's pressure allowed, r=0.39)"
+  - team: DEN
+    opp_stat: off_epa
+    points_per_sd: -0.25
+    note: "DEN D can be shredded at times (data mostly disagrees: allowed 30+ only once, to KC)"
+  - team: DET
+    opp_stat: def_pressure_rate
+    points_per_sd: -0.25
+    note: "Goff elite with time (+0.30 EPA/dropback when clean vs lg +0.17); slight downgrade vs pressure-heavy Ds (pressured -0.41 is still better than lg -0.67)"
+  - team: DET
+    opp_stat: def_deep_epa
+    points_per_sd: 0.3
+    note: "Jameson Williams feasts on deep/crossing routes (data agrees: +1.05 EPA/target deep, +0.10 on other routes)"
+  - team: DET
+    opp_stat: off_pressure_allowed
+    points_per_sd: 0.4
+    note: "DET secondary holds only if the rush gets home; vs O-lines that protect well DET D gets shredded (e.g. Thanksgiving vs CHI)"
+  - team: DET
+    opp_stat: def_epa
+    if_below: -1.3
+    points: -0.75
+    note: "DET offense scores on anyone except maybe elite Ds (MIN, LA, KC, JAX, SEA qualify)"
+
+# One-off calls about a specific matchup (revenge game, weather, bad travel...).
+# Game format: "AWAY @ HOME". Positive points help the team named in `favor`.
+games:
+  - week: 13
+    game: KC @ LA
+    favor: KC
+    points: 1.0
+    note: "doubt LA's depleted offense can score on KC"
+  # - week: 13
+  #   game: KC @ LA
+  #   favor: KC
+  #   points: 2
+  #   note: KC coming off extra rest

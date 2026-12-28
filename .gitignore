@@ -1,0 +1,4 @@
+# Downloaded data: re-create with  python3 nfl_model.py --refresh
+data/
+__pycache__/
+*.pyc
